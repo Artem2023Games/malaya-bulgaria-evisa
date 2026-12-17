@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Электронная виза (e-Visa) — Малая Булгария</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0c1017;
+      --surface: #131924;
+      --surface-2: #192130;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f3f6fb;
+      --muted: #9aa6b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --ok: #10b981;
+      --ok-soft: rgba(16, 185, 129, 0.15);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.15);
+      --bad: #ef4444;
+      --bad-soft: rgba(239, 68, 68, 0.15);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes cardPopIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes statusPulse {
+      0% {
+        transform: scale(0.92);
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.45);
+      }
+      65% {
+        transform: scale(1.04);
+        box-shadow: 0 0 0 10px rgba(59, 130, 246, 0);
+      }
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+      }
+    }
+
+    @keyframes panelExpand {
+      from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes qrFadeIn {
+      from {
+        opacity: 0;
+        transform: scale(0.94);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(900px 520px at 15% -10%, rgba(59, 130, 246, 0.16), transparent 60%),
+        radial-gradient(760px 480px at 90% 0%, rgba(16, 185, 129, 0.11), transparent 58%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 20px 72px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      animation: fadeSlideUp 0.55s var(--ease-out) both;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #2563eb, #10b981);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
+      transition: transform 0.35s var(--ease-spring), box-shadow 0.3s var(--ease-out);
+    }
+
+    .brand-mark:hover {
+      transform: translateY(-2px) scale(1.04);
+      box-shadow: 0 14px 28px rgba(37, 99, 235, 0.45);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      transition: border-color 0.25s var(--ease-out), background 0.25s var(--ease-out), transform 0.25s var(--ease-spring);
+    }
+
+    .pill:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 10px var(--ok);
+      transition: background 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .grid > .panel:nth-child(1) {
+      animation: fadeSlideUp 0.6s var(--ease-out) 0.08s both;
+    }
+
+    .grid > .panel:nth-child(2) {
+      animation: fadeSlideUp 0.6s var(--ease-out) 0.16s both;
+    }
+
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.3s var(--ease-out), transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
+    }
+
+    .panel:hover {
+      border-color: rgba(255, 255, 255, 0.13);
+    }
+
+    .panel-title {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-sub {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #d6deeb;
+      margin-bottom: 6px;
+      transition: color 0.2s var(--ease-out);
+    }
+
+    .field:focus-within label {
+      color: #93c5fd;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out), background 0.25s var(--ease-out);
+    }
+
+    input:hover {
+      border-color: var(--border-strong);
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      background: #1d2738;
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    input::placeholder {
+      color: #677489;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 10px 15px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      background: var(--surface-2);
+      border-color: var(--border);
+      transition:
+        transform 0.24s var(--ease-spring),
+        background 0.22s var(--ease-out),
+        border-color 0.22s var(--ease-out),
+        box-shadow 0.24s var(--ease-out),
+        opacity 0.2s var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      user-select: none;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+      background: #222d40;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0) scale(0.97);
+      box-shadow: none;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.44);
+    }
+
+    .btn-ok {
+      background: var(--ok-soft);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+
+    .btn-ok:hover:not(:disabled) {
+      background: rgba(16, 185, 129, 0.26);
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.22);
+    }
+
+    .btn-bad {
+      background: var(--bad-soft);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .btn-bad:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.26);
+      box-shadow: 0 8px 20px rgba(239, 68, 68, 0.22);
+    }
+
+    .btn-warn {
+      background: var(--warn-soft);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+
+    .btn-warn:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.26);
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.2);
+    }
+
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 12.5px;
+      border-radius: 10px;
+    }
+
+    .visa-card {
+      background: linear-gradient(155deg, #172030 0%, #101622 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s var(--ease-out), transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
+    }
+
+    .visa-card.card-animate {
+      animation: cardPopIn 0.45s var(--ease-out) both;
+    }
+
+    .visa-card:hover {
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.35);
+    }
+
+    .visa-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+    }
+
+    .visa-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .visa-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .visa-id {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      transition: background 0.28s var(--ease-out), color 0.28s var(--ease-out), border-color 0.28s var(--ease-out);
+    }
+
+    .badge.status-pulse {
+      animation: statusPulse 0.55s var(--ease-spring);
+    }
+
+    .badge-pending {
+      background: var(--warn-soft);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .badge-approved {
+      background: var(--ok-soft);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .badge-rejected {
+      background: var(--bad-soft);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .visa-body-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: center;
+    }
+
+    @media (max-width: 600px) {
+      .visa-body-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .meta-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .meta-list {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .meta-item {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      transition: border-color 0.25s var(--ease-out), background 0.25s var(--ease-out), transform 0.25s var(--ease-out);
+    }
+
+    .meta-item:hover {
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      transform: translateY(-1px);
+    }
+
+    .meta-k {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .meta-v {
+      font-size: 14px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .qr-box {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      width: 164px;
+      margin: 0 auto;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      transition: transform 0.3s var(--ease-spring), box-shadow 0.3s var(--ease-out);
+    }
+
+    .qr-box:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .qr-box.qr-animate svg {
+      animation: qrFadeIn 0.38s var(--ease-out) both;
+    }
+
+    .qr-box svg {
+      display: block;
+      width: 140px;
+      height: 140px;
+      margin: 0 auto;
+    }
+
+    .qr-caption {
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #1e293b;
+    }
+
+    .raw-box {
+      margin-top: 14px;
+      background: #0b0f17;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+      transition: border-color 0.25s var(--ease-out), background 0.25s var(--ease-out);
+    }
+
+    .raw-box:hover {
+      border-color: var(--border-strong);
+    }
+
+    .admin-section {
+      margin-top: 22px;
+      animation: fadeSlideUp 0.65s var(--ease-out) 0.22s both;
+    }
+
+    .admin-body {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      animation: panelExpand 0.35s var(--ease-out) both;
+    }
+
+    .registry-list {
+      margin-top: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .registry-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: border-color 0.25s var(--ease-out), background 0.25s var(--ease-out), transform 0.25s var(--ease-spring);
+    }
+
+    .registry-item:hover {
+      border-color: var(--border-strong);
+      background: #1e283a;
+      transform: translateX(3px);
+    }
+
+    .registry-main {
+      font-size: 13.5px;
+    }
+
+    .registry-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 14px;
+      color: var(--muted);
+      font-size: 13.5px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      transition: border-color 0.25s var(--ease-out);
+    }
+
+    .verify-screen {
+      max-width: 560px;
+      margin: 48px auto;
+      padding: 28px;
+      border-radius: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+      text-align: center;
+      animation: cardPopIn 0.45s var(--ease-out) both;
+    }
+
+    .verify-big {
+      display: inline-block;
+      margin: 14px 0 10px;
+      padding: 12px 24px;
+      border-radius: 14px;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      animation: statusPulse 0.6s var(--ease-spring);
+    }
+
+    .verify-big.ok {
+      background: var(--ok-soft);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    .verify-big.warn {
+      background: var(--warn-soft);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .verify-big.bad {
+      background: var(--bad-soft);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--border-strong);
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(14px) scale(0.96);
+      pointer-events: none;
+      transition: opacity 0.25s var(--ease-out), transform 0.32s var(--ease-spring);
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        color: #000;
+      }
+      .topbar,
+      .panel:first-child,
+      .admin-section,
+      .btn-row,
+      .toast {
+        display: none !important;
+      }
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .panel,
+      .visa-card,
+      .meta-item,
+      .raw-box {
+        background: #fff !important;
+        color: #000 !important;
+        border-color: #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // Поменяй PIN-код на свой при необходимости
+    const ADMIN_PIN = "1300";
+    const STORAGE_KEY = "mb_evisa_registry_v1";
+    const DRAFT_KEY = "mb_evisa_draft_v1";
+
+    let isAdmin = false;
+    let registry = loadRegistry();
+    let currentVisa = loadDraft() || createEmptyVisa();
+
+    function loadRegistry() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRegistry() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(registry));
+      } catch {}
+    }
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveDraft(visa) {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(visa));
+      } catch {}
+    }
+
+    function createEmptyVisa() {
+      return {
+        id: "",
+        code: "",
+        name: "",
+        comment: "",
+        term: "Бессрочная",
+        status: "НА ПРОВЕРКЕ"
+      };
+    }
+
+    function generateId() {
+      const n = Math.floor(100 + Math.random() * 899);
+      return `MB-EV-${n}`;
+    }
+
+    function generateCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let part = "";
+      for (let i = 0; i < 4; i++) {
+        part += chars[Math.floor(Math.random() * chars.length)];
+      }
+      const digits = Math.floor(1000 + Math.random() * 9000);
+      return `${digits}-${part}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("show");
+      void el.offsetWidth;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function triggerStatusPulse() {
+      requestAnimationFrame(() => {
+        const badge = document.querySelector(".visa-card .badge");
+        if (badge) {
+          badge.classList.remove("status-pulse");
+          void badge.offsetWidth;
+          badge.classList.add("status-pulse");
+        }
+        const qrBox = document.querySelector(".qr-box");
+        if (qrBox) {
+          qrBox.classList.remove("qr-animate");
+          void qrBox.offsetWidth;
+          qrBox.classList.add("qr-animate");
+        }
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatPlainText(visa) {
+      return [
+        "========================================",
+        "        ЭЛЕКТРОННАЯ ВИЗА (e-VISA)",
+        "========================================",
+        `Номер пропуска : ${visa.id || "—"}`,
+        `Код проверки   : ${visa.code || "—"}`,
+        `Имя / Ник      : ${visa.name || "—"}`,
+        `Срок действия  : Бессрочная`,
+        `Статус         : ${visa.status || "НА ПРОВЕРКЕ"}`,
+        `Комментарий    : ${visa.comment || "—"}`,
+        "========================================"
+      ].join("\n");
+    }
+
+    function buildVerifyUrl(visa) {
+      const base = `${window.location.origin}${window.location.pathname}`;
+      const params = new URLSearchParams({
+        verify: "1",
+        id: visa.id || "",
+        code: visa.code || "",
+        name: visa.name || "",
+        status: visa.status || "НА ПРОВЕРКЕ"
+      });
+      return `${base}?${params.toString()}`;
+    }
+
+    function makeQrSvg(text) {
+      if (typeof qrcode === "undefined") {
+        return `<div style="font-size:11px;padding:12px;">QR недоступен офлайн</div>`;
+      }
+      const qr = qrcode(0, "M");
+      qr.addData(text);
+      qr.make();
+      return qr.createSvgTag({ cellSize: 4, margin: 1, scalable: true });
+    }
+
+    function statusClass(status) {
+      if (status === "ПРИНЯТ" || status === "АКТИВНА") return "badge-approved";
+      if (status === "ОТКЛОНЕНА" || status === "ОТОЗВАНА") return "badge-rejected";
+      return "badge-pending";
+    }
+
+    function renderVerifyScreen() {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id") || "—";
+      const code = params.get("code") || "—";
+      const name = params.get("name") || "—";
+      let status = params.get("status") || "НА ПРОВЕРКЕ";
+
+      // Если виза есть в локальном реестре на этом устройстве, сверяем актуальный статус
+      const found = registry.find((item) => item.id === id && (!code || code === "—" || item.code === code));
+      if (found) {
+        status = found.status;
+      }
+
+      const isApproved = status === "ПРИНЯТ" || status === "АКТИВНА";
+      const isRejected = status === "ОТКЛОНЕНА" || status === "ОТОЗВАНА";
+
+      const bigLabel = isApproved ? "ПРИНЯТ" : isRejected ? status : "НА ПРОВЕРКЕ";
+      const bigClass = isApproved ? "ok" : isRejected ? "bad" : "warn";
+      const subText = isApproved
+        ? "Виза подтверждена — срок действия: бессрочная."
+        : isRejected
+          ? "Эта виза недействительна или отклонена."
+          : "Заявка ещё ожидает личного подтверждения.";
+
+      const cleanMainUrl = `${window.location.origin}${window.location.pathname}`;
+
+      document.getElementById("app").innerHTML = `
+        <div class="verify-screen">
+          <div class="visa-label">Проверка электронной визы • Малая Булгария</div>
+          <div class="verify-big ${bigClass}">${escapeHtml(bigLabel)}</div>
+          <p class="panel-sub" style="margin-bottom:20px;">${escapeHtml(subText)}</p>
+
+          <div class="meta-list" style="text-align:left; margin-bottom:20px;">
+            <div class="meta-item">
+              <div class="meta-k">Имя / Ник</div>
+              <div class="meta-v">${escapeHtml(name)}</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-k">Срок действия</div>
+              <div class="meta-v">Бессрочная</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-k">Номер пропуска</div>
+              <div class="meta-v">${escapeHtml(id)}</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-k">Код проверки</div>
+              <div class="meta-v">${escapeHtml(code)}</div>
+            </div>
+          </div>
+
+          <a href="${escapeHtml(cleanMainUrl)}" style="text-decoration:none;">
+            <button type="button" class="btn-primary" style="width:100%;">Открыть страницу электронной визы</button>
+          </a>
+        </div>
+      `;
+    }
+
+    function renderMainApp() {
+      const isApproved = currentVisa.status === "ПРИНЯТ" || currentVisa.status === "АКТИВНА";
+      const qrCaption = isApproved ? "ПРИНЯТ (скан)" : currentVisa.status || "НА ПРОВЕРКЕ";
+
+      document.getElementById("app").innerHTML = `
+        <div class="container">
+          <div class="topbar">
+            <div class="brand">
+              <div class="brand-mark">МБ</div>
+              <div>
+                <h1>Электронная виза (e-Visa)</h1>
+                <p>Малая Булгария • Срок действия: бессрочная</p>
+              </div>
+            </div>
+            <div class="pill">
+              <span class="dot"></span>
+              <span>Срок: Бессрочная</span>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="panel">
+              <h2 class="panel-title">Оформление заявки</h2>
+              <p class="panel-sub">Заполните имя или ник, чтобы сформировать карточку и QR-код для проверки.</p>
+
+              <form id="visa-form">
+                <div class="field">
+                  <label for="applicant-name">Имя / Ник заявителя</label>
+                  <input
+                    id="applicant-name"
+                    type="text"
+                    autocomplete="off"
+                    value="${escapeHtml(currentVisa.name)}"
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="visa-comment">Комментарий (необязательно)</label>
+                  <input
+                    id="visa-comment"
+                    type="text"
+                    autocomplete="off"
+                    value="${escapeHtml(currentVisa.comment)}"
+                  />
+                </div>
+
+                <div class="btn-row">
+                  <button type="submit" class="btn-primary">Сформировать визу</button>
+                  <button type="button" id="btn-clear">Очистить</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h2 class="panel-title">Карточка электронной визы</h2>
+              <p class="panel-sub">При сканировании QR-кода отображается текущий статус визы.</p>
+
+              <div class="visa-card card-animate">
+                <div class="visa-top">
+                  <div>
+                    <div class="visa-label">Пропуск e-Visa</div>
+                    <div class="visa-id">${escapeHtml(currentVisa.id || "—")}</div>
+                  </div>
+                  <span class="badge ${statusClass(currentVisa.status)}">${escapeHtml(currentVisa.status || "НА ПРОВЕРКЕ")}</span>
+                </div>
+
+                <div class="visa-body-grid">
+                  <div class="meta-list">
+                    <div class="meta-item">
+                      <div class="meta-k">Имя / Ник</div>
+                      <div class="meta-v">${escapeHtml(currentVisa.name || "—")}</div>
+                    </div>
+                    <div class="meta-item">
+                      <div class="meta-k">Срок действия</div>
+                      <div class="meta-v">Бессрочная</div>
+                    </div>
+                    <div class="meta-item">
+                      <div class="meta-k">Код проверки</div>
+                      <div class="meta-v">${escapeHtml(currentVisa.code || "—")}</div>
+                    </div>
+                    <div class="meta-item">
+                      <div class="meta-k">Комментарий</div>
+                      <div class="meta-v">${escapeHtml(currentVisa.comment || "—")}</div>
+                    </div>
+                  </div>
+
+                  <div class="qr-box qr-animate">
+                    ${makeQrSvg(buildVerifyUrl(currentVisa))}
+                    <div class="qr-caption">${escapeHtml(qrCaption)}</div>
+                  </div>
+                </div>
+
+                <div class="raw-box" id="raw-text">${escapeHtml(formatPlainText(currentVisa))}</div>
+              </div>
+
+              <div class="btn-row" style="margin-top:14px;">
+                <button type="button" id="btn-copy">Скопировать бланк</button>
+                <button type="button" id="btn-print">Печать / PDF</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel admin-section">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+              <div>
+                <h2 class="panel-title" style="margin:0;">Панель проверяющего</h2>
+                <p class="panel-sub" style="margin:4px 0 0;">Принятие, отклонение виз и личный реестр выданных виз.</p>
+              </div>
+              <button type="button" id="btn-toggle-admin">
+                ${isAdmin ? "Выйти из режима проверки" : "Войти по PIN"}
+              </button>
+            </div>
+
+            ${isAdmin ? renderAdminBody() : ""}
+          </div>
+        </div>
+      `;
+
+      bindMainEvents();
+    }
+
+    function renderAdminBody() {
+      const searchInput = document.getElementById("registry-search");
+      const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+
+      const filtered = registry.filter((item) => {
+        if (!query) return true;
+        return (
+          (item.name || "").toLowerCase().includes(query) ||
+          (item.id || "").toLowerCase().includes(query) ||
+          (item.code || "").toLowerCase().includes(query) ||
+          (item.status || "").toLowerCase().includes(query)
+        );
+      });
+
+      const listHtml = filtered.length
+        ? filtered
+            .map(
+              (item) => `
+                <div class="registry-item" data-reg-id="${escapeHtml(item.id)}">
+                  <div class="registry-main">
+                    <strong>${escapeHtml(item.name || "Без имени")}</strong> •
+                    <span>${escapeHtml(item.id)}</span> •
+                    <span>Код: ${escapeHtml(item.code)}</span>
+                    <div class="registry-sub">Срок: Бессрочная${item.comment ? " • " + escapeHtml(item.comment) : ""}</div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span class="badge ${statusClass(item.status)}">${escapeHtml(item.status)}</span>
+                    <button type="button" class="btn-sm btn-ok" data-action="load" data-id="${escapeHtml(item.id)}">Открыть</button>
+                    <button type="button" class="btn-sm btn-bad" data-action="delete" data-id="${escapeHtml(item.id)}">Удалить</button>
+                  </div>
+                </div>
+              `
+            )
+            .join("")
+        : `<div class="empty-state">Записей в реестре пока нет.</div>`;
+
+      return `
+        <div class="admin-body">
+          <div class="btn-row" style="margin-top:0; margin-bottom:18px;">
+            <button type="button" class="btn-ok" id="btn-approve">Принять</button>
+            <button type="button" class="btn-bad" id="btn-reject">Отклонить</button>
+            <button type="button" class="btn-warn" id="btn-revoke">Отозвать</button>
+          </div>
+
+          <div class="field" style="margin-bottom:10px;">
+            <label for="registry-search">Поиск в реестре (по имени, номеру или коду)</label>
+            <input id="registry-search" type="text" autocomplete="off" value="${escapeHtml(query)}" />
+          </div>
+
+          <div class="registry-list" id="registry-list">
+            ${listHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function upsertRegistry(visa) {
+      if (!visa.id) return;
+      const idx = registry.findIndex((x) => x.id === visa.id);
+      const record = {
+        id: visa.id,
+        code: visa.code,
+        name: visa.name,
+        comment: visa.comment,
+        term: "Бессрочная",
+        status: visa.status
+      };
+      if (idx >= 0) {
+        registry[idx] = record;
+      } else {
+        registry.unshift(record);
+      }
+      saveRegistry();
+    }
+
+    function setVisaStatus(newStatus) {
+      if (!currentVisa.id) {
+        currentVisa.id = generateId();
+      }
+      if (!currentVisa.code) {
+        currentVisa.code = generateCode();
+      }
+      currentVisa.term = "Бессрочная";
+      currentVisa.status = newStatus;
+      saveDraft(currentVisa);
+      upsertRegistry(currentVisa);
+      renderMainApp();
+      triggerStatusPulse();
+      showToast(`Статус: ${newStatus}`);
+    }
+
+    function bindMainEvents() {
+      const form = document.getElementById("visa-form");
+      if (form) {
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const nameVal = document.getElementById("applicant-name").value.trim();
+          const commentVal = document.getElementById("visa-comment").value.trim();
+
+          currentVisa = {
+            id: currentVisa.id || generateId(),
+            code: currentVisa.code || generateCode(),
+            name: nameVal,
+            comment: commentVal,
+            term: "Бессрочная",
+            status: currentVisa.status || "НА ПРОВЕРКЕ"
+          };
+
+          saveDraft(currentVisa);
+          renderMainApp();
+          triggerStatusPulse();
+          showToast("Виза сформирована");
+        });
+      }
+
+      const btnClear = document.getElementById("btn-clear");
+      if (btnClear) {
+        btnClear.addEventListener("click", () => {
+          currentVisa = createEmptyVisa();
+          saveDraft(currentVisa);
+          renderMainApp();
+          showToast("Поля очищены");
+        });
+      }
+
+      const btnCopy = document.getElementById("btn-copy");
+      if (btnCopy) {
+        btnCopy.addEventListener("click", async () => {
+          const text = formatPlainText(currentVisa);
+          try {
+            await navigator.clipboard.writeText(text);
+            showToast("Бланк скопирован");
+          } catch {
+            showToast("Не удалось скопировать");
+          }
+        });
+      }
+
+      const btnPrint = document.getElementById("btn-print");
+      if (btnPrint) {
+        btnPrint.addEventListener("click", () => window.print());
+      }
+
+      const btnToggleAdmin = document.getElementById("btn-toggle-admin");
+      if (btnToggleAdmin) {
+        btnToggleAdmin.addEventListener("click", () => {
+          if (isAdmin) {
+            isAdmin = false;
+            renderMainApp();
+            showToast("Вышли из режима проверки");
+            return;
+          }
+          const pin = prompt("Введите PIN-код проверяющего:");
+          if (pin === null) return;
+          if (pin.trim() === ADMIN_PIN) {
+            isAdmin = true;
+            renderMainApp();
+            showToast("Режим проверки открыт");
+          } else {
+            showToast("Неверный PIN-код");
+          }
+        });
+      }
+
+      const btnApprove = document.getElementById("btn-approve");
+      if (btnApprove) {
+        btnApprove.addEventListener("click", () => setVisaStatus("ПРИНЯТ"));
+      }
+
+      const btnReject = document.getElementById("btn-reject");
+      if (btnReject) {
+        btnReject.addEventListener("click", () => setVisaStatus("ОТКЛОНЕНА"));
+      }
+
+      const btnRevoke = document.getElementById("btn-revoke");
+      if (btnRevoke) {
+        btnRevoke.addEventListener("click", () => setVisaStatus("ОТОЗВАНА"));
+      }
+
+      const searchInput = document.getElementById("registry-search");
+      if (searchInput) {
+        searchInput.addEventListener("input", () => {
+          const listEl = document.getElementById("registry-list");
+          if (!listEl) return;
+          const q = searchInput.value.trim().toLowerCase();
+          const filtered = registry.filter((item) => {
+            if (!q) return true;
+            return (
+              (item.name || "").toLowerCase().includes(q) ||
+              (item.id || "").toLowerCase().includes(q) ||
+              (item.code || "").toLowerCase().includes(q) ||
+              (item.status || "").toLowerCase().includes(q)
+            );
+          });
+          listEl.innerHTML = filtered.length
+            ? filtered
+                .map(
+                  (item) => `
+                    <div class="registry-item" data-reg-id="${escapeHtml(item.id)}">
+                      <div class="registry-main">
+                        <strong>${escapeHtml(item.name || "Без имени")}</strong> •
+                        <span>${escapeHtml(item.id)}</span> •
+                        <span>Код: ${escapeHtml(item.code)}</span>
+                        <div class="registry-sub">Срок: Бессрочная${item.comment ? " • " + escapeHtml(item.comment) : ""}</div>
+                      </div>
+                      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <span class="badge ${statusClass(item.status)}">${escapeHtml(item.status)}</span>
+                        <button type="button" class="btn-sm btn-ok" data-action="load" data-id="${escapeHtml(item.id)}">Открыть</button>
+                        <button type="button" class="btn-sm btn-bad" data-action="delete" data-id="${escapeHtml(item.id)}">Удалить</button>
+                      </div>
+                    </div>
+                  `
+                )
+                .join("")
+            : `<div class="empty-state">Совпадений не найдено.</div>`;
+        });
+      }
+
+      const regList = document.getElementById("registry-list");
+      if (regList) {
+        regList.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-action]");
+          if (!btn) return;
+          const id = btn.getAttribute("data-id");
+          const action = btn.getAttribute("data-action");
+          const target = registry.find((x) => x.id === id);
+          if (!target) return;
+
+          if (action === "load") {
+            currentVisa = { ...target };
+            saveDraft(currentVisa);
+            renderMainApp();
+            triggerStatusPulse();
+            showToast("Запись открыта");
+          } else if (action === "delete") {
+            registry = registry.filter((x) => x.id !== id);
+            saveRegistry();
+            renderMainApp();
+            showToast("Запись удалена из реестра");
+          }
+        });
+      }
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("verify") === "1") {
+      renderVerifyScreen();
+    } else {
+      renderMainApp();
+    }
+  </script>
+</body>
+</html>
